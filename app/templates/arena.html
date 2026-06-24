@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>飞聆 · 赛场专版</title>
+    <link rel="stylesheet" href="/static/arena.css" />
+    <script src="/static/arena.js" defer></script>
+  </head>
+  <body>
+    <div class="page-background" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div>
+        <div class="brand-title">飞聆 · 赛场专版</div>
+        <div class="brand-subtitle">受控赛场 · ASR 实时记录 / 开麦点评 / Codex 评分落表</div>
+        <nav class="mode-nav" aria-label="模式导航">
+          <a href="/arena" data-mode="arena" class="active">赛场专版</a>
+        </nav>
+      </div>
+      <div class="topbar-actions">
+        <div class="api-state" id="api-state">未连接</div>
+        <button type="button" id="settings-toggle" class="icon-button" aria-controls="settings-drawer" aria-expanded="false" title="设置">
+          <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3.2" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+          </svg>
+          <span class="sr-only">设置</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="app-shell">
+      <!-- 入会条 -->
+      <section class="card join-bar">
+        <div class="join-field">
+          <label for="meeting-no">会议号</label>
+          <input id="meeting-no" autocomplete="off" placeholder="输入飞书会议号 meeting_no" />
+        </div>
+        <div class="btn-row">
+          <button type="button" id="start-session" class="btn btn-primary">加入会议</button>
+          <button type="button" id="stop-session" class="btn btn-ghost-danger" hidden>离开会议</button>
+          <button type="button" id="refresh-state" class="btn">刷新</button>
+        </div>
+        <div class="status-pills" aria-live="polite">
+          <span class="pill" id="pill-status"><span class="dot"></span><span id="status-value">idle</span></span>
+          <span class="pill" id="pill-asr" data-on="false" title="ASR 实时字幕链路"><span class="dot"></span><span class="lbl">ASR</span></span>
+          <span class="pill" id="pill-downstream" data-on="false" title="飞书下行音频帧数（ASR 输入）"><span class="dot"></span><span class="lbl">下行音频 0</span></span>
+          <span class="pill" id="pill-feishu" data-on="false" title="飞书字幕事件数（后台/评分用）"><span class="dot"></span><span class="lbl">飞书字幕 0</span></span>
+          <span class="pill" id="pill-auto" data-on="false" title="AI 评委控制器"><span class="dot"></span><span class="lbl">AI 控制</span></span>
+          <span class="pill live" id="pill-mic" data-on="false"><span class="dot"></span><span class="lbl">麦克风</span></span>
+          <span class="pill" id="pill-meeting" title="meeting_id"><span class="dot"></span><span id="status-meeting-id">-</span></span>
+        </div>
+        <div class="notice" id="notice" role="status" aria-live="polite"></div>
+      </section>
+
+      <!-- 主三栏 -->
+      <div class="arena-grid">
+        <!-- 列1：实时字幕 -->
+        <div class="col">
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2>字幕</h2>
+                <div class="card-sub" id="transcript-sub">ASR 2.0 · 实时 · 开麦用 · 最近 <span id="transcript-limit">50</span> 条</div>
+              </div>
+              <span class="count-chip">共 <span id="transcript-total">0</span> 条</span>
+            </div>
+            <div class="tabs" id="transcript-tabs" role="tablist">
+              <button type="button" class="tab active" data-tab="asr" role="tab">ASR 实时 <span class="tab-count" id="tab-count-asr">0</span></button>
+              <button type="button" class="tab" data-tab="feishu" role="tab">飞书字幕 <span class="tab-count" id="tab-count-feishu">0</span></button>
+            </div>
+            <div class="transcript-list" id="transcript-list" aria-live="polite">
+              <div class="empty">加入会议后，发言将实时转写并落库</div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 列2：Section 控制 -->
+        <div class="col">
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2>会议分段 Section</h2>
+                <div class="card-sub">标记会议阶段，字幕自动归属当前分段</div>
+              </div>
+              <span class="count-chip"><span id="section-count">0</span> 段</span>
+            </div>
+
+            <div class="current-section">
+              <div>
+                <div class="label" id="current-section-label">尚未标记分段</div>
+                <div class="hint">新字幕将归入当前分段</div>
+              </div>
+            </div>
+
+            <div class="preset-chips" id="preset-chips"></div>
+            <div class="mark-row">
+              <input id="section-label" autocomplete="off" placeholder="自定义分段名，如「第二组展示」" />
+              <button type="button" id="mark-section" class="btn btn-dark">标记</button>
+            </div>
+
+            <div class="section-list" id="section-list" aria-live="polite">
+              <div class="empty">暂无分段</div>
+            </div>
+            <div class="btn-row" style="margin-top: 12px">
+              <button type="button" id="clear-section-selection" class="btn">清空勾选</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- 列3：双场景操作 -->
+        <div class="col">
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2>操作面板</h2>
+                <div class="card-sub">勾选左侧分段后执行点评或评分</div>
+              </div>
+              <span class="count-chip">已选 <span id="selected-count">0</span></span>
+            </div>
+
+            <!-- 场景1：小组点评 -->
+            <div class="scenario">
+              <div class="scenario-head">
+                <span class="scenario-num">1</span>
+                <h3>小组点评（开麦说话）</h3>
+              </div>
+              <label class="field">
+                <span>点评提示词（作为飞聆的人设/系统角色）</span>
+                <textarea id="commentary-prompt" rows="4" placeholder="例：你是现场点评嘉宾飞聆，请针对该小组的展示给出专业、简洁的点评……"></textarea>
+              </label>
+              <label class="field">
+                <span>开场触发语（发给实时语音的 user 消息，留空用默认）</span>
+                <input id="mic-trigger" autocomplete="off" placeholder="请飞聆对这组进行点评" />
+              </label>
+              <div class="btn-row">
+                <button type="button" id="mic-start" class="btn btn-primary">开麦点评</button>
+                <button type="button" id="mic-stop" class="btn btn-ghost-danger" hidden>关麦</button>
+              </div>
+              <span class="field-hint" id="mic-hint">开麦后飞聆会先对所选分组进行点评，并保持多轮对话直到关麦。</span>
+            </div>
+
+            <!-- 场景2：小组评分 -->
+            <div class="scenario">
+              <div class="scenario-head">
+                <span class="scenario-num">2</span>
+                <h3>小组评分（Codex 落表）</h3>
+              </div>
+              <label class="field">
+                <span>评分提示词（写死目标多维表格信息与字段/记录规则）</span>
+                <textarea id="scoring-prompt" rows="5" placeholder="例：评分维度…… 目标飞书多维表格 app_token=…… table_id=…… 小组「第一组」对应记录……"></textarea>
+              </label>
+              <label class="field">
+                <span>codex profile（可选）</span>
+                <input id="codex-agent" autocomplete="off" placeholder="留空使用默认 Codex 配置" />
+              </label>
+              <div class="btn-row">
+                <button type="button" id="score-run" class="btn btn-primary">评分并落表</button>
+              </div>
+              <span class="field-hint">评分由 codex 用本机 lark-cli 写入飞书多维表格（启用 --dangerously-bypass-approvals-and-sandbox）。</span>
+              <div class="score-list" id="score-list">
+                <div class="empty">尚未发起评分</div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 日志 -->
+      <section class="card">
+        <details class="collapsible">
+          <summary>运行日志</summary>
+          <div class="card-head" style="margin: 14px 0 10px">
+            <a id="download-logs" href="#" hidden>下载 JSONL</a>
+            <button type="button" id="refresh-logs" class="btn">刷新日志</button>
+          </div>
+          <div class="log-list" id="log-list">
+            <div class="empty">暂无日志</div>
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <!-- 分段详情弹层 -->
+    <div class="settings-overlay" id="detail-overlay" hidden></div>
+    <aside class="settings-drawer" id="detail-drawer" aria-labelledby="detail-title" hidden>
+      <div class="settings-header">
+        <div>
+          <h2 id="detail-title">分段详情</h2>
+          <div class="card-sub" id="detail-sub"></div>
+        </div>
+        <button type="button" id="detail-close" class="icon-button" title="关闭">
+          <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
+          <span class="sr-only">关闭</span>
+        </button>
+      </div>
+      <div class="settings-body">
+        <div class="detail-editor">
+          <div class="detail-toolbar">
+            <div class="tabs detail-tabs" id="detail-source-tabs" role="tablist">
+              <button type="button" class="tab active" data-source="content" role="tab">章节内容</button>
+              <button type="button" class="tab" data-source="asr" role="tab">ASR 底稿</button>
+              <button type="button" class="tab" data-source="feishu" role="tab">飞书字幕底稿</button>
+            </div>
+            <button type="button" id="detail-save" class="btn btn-primary">保存章节内容</button>
+          </div>
+          <textarea id="detail-content" class="detail-content" rows="18" placeholder="加载中…"></textarea>
+          <div class="detail-meta" id="detail-meta"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 设置抽屉 -->
+    <div class="settings-overlay" id="settings-overlay" hidden></div>
+    <aside class="settings-drawer" id="settings-drawer" aria-labelledby="settings-title" hidden>
+      <div class="settings-header">
+        <div>
+          <h2 id="settings-title">参数设置</h2>
+          <div class="card-sub">飞书应用身份、可选用户授权、ASR / 实时语音 / TTS 与音频桥接参数</div>
+        </div>
+        <button type="button" id="settings-close" class="icon-button" title="关闭设置">
+          <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
+          <span class="sr-only">关闭设置</span>
+        </button>
+      </div>
+
+      <div class="settings-body">
+        <fieldset>
+          <legend>飞书自建应用</legend>
+          <div class="grid-2">
+            <label><span>app_id</span><input id="feishu-app-id" autocomplete="off" /></label>
+            <label><span>app_secret</span><input id="feishu-app-secret" type="password" autocomplete="off" /></label>
+            <label class="wide"><span>user_access_token（可选）</span><input id="feishu-user-access-token" type="password" autocomplete="off" /></label>
+            <div class="wide"><button type="button" id="authorize-feishu-token" class="btn">可选授权 user token</button></div>
+            <label><span>X-TT-ENV</span><input id="feishu-x-tt-env" autocomplete="off" /></label>
+            <label class="checkbox-field"><input id="feishu-x-use-ppe" type="checkbox" /><span>X-USE-PPE: 1</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>ASR 2.0（字幕记录，赛场主链路）</legend>
+          <div class="grid-2">
+            <label><span>app_key（留空回退豆包 app_id）</span><input id="asr-app-key" autocomplete="off" /></label>
+            <label><span>access_key（留空回退豆包）</span><input id="asr-access-key" type="password" autocomplete="off" /></label>
+            <label><span>api_key（可选）</span><input id="asr-api-key" type="password" autocomplete="off" /></label>
+            <label><span>resource_id</span><input id="asr-resource-id" autocomplete="off" /></label>
+            <label class="wide"><span>websocket_url</span><input id="asr-websocket-url" autocomplete="off" /></label>
+            <label><span>language</span><input id="asr-language" autocomplete="off" /></label>
+            <label><span>音频帧长 ms (100-200)</span><input id="asr-audio-frame-ms" type="number" min="100" max="200" step="10" /></label>
+            <label><span>end_window_size ms</span><input id="asr-end-window-size" type="number" min="200" max="5000" step="50" /></label>
+            <label class="checkbox-field"><input id="asr-enable-speaker-info" type="checkbox" /><span>enable_speaker_info（分说话人）</span></label>
+            <label class="checkbox-field"><input id="asr-enable-punc" type="checkbox" /><span>enable_punc</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>豆包实时语音（开麦点评）</legend>
+          <div class="settings-group">
+            <h3>凭证</h3>
+            <div class="grid-2">
+              <label><span>app_id</span><input id="doubao-app-id" autocomplete="off" /></label>
+              <label><span>access_key</span><input id="doubao-access-key" type="password" autocomplete="off" /></label>
+              <label><span>app_key</span><input id="doubao-app-key" autocomplete="off" /></label>
+            </div>
+          </div>
+          <div class="settings-group">
+            <h3>Realtime</h3>
+            <div class="grid-2">
+              <label><span>resource_id</span><input id="doubao-resource-id" autocomplete="off" /></label>
+              <label><span>model</span><input id="doubao-model" autocomplete="off" /></label>
+              <label><span>speaker</span><input id="doubao-speaker" autocomplete="off" /><small class="field-hint">默认 vv 音色，1.2.1.1 内置 4 个 jupiter 音色可用；2.2.0.0 需 SC2.0 克隆音色。</small></label>
+              <label class="wide"><span>websocket_url</span><input id="doubao-websocket-url" autocomplete="off" /></label>
+              <label><span>speech_rate</span><input id="doubao-speech-rate" type="number" min="-50" max="100" /></label>
+              <label><span>loudness_rate</span><input id="doubao-loudness-rate" type="number" min="-50" max="100" /></label>
+            </div>
+          </div>
+          <div class="settings-group">
+            <h3>ASR / VAD</h3>
+            <div class="grid-2">
+              <label><span>VAD 停顿判断 ms</span><input id="doubao-asr-end-smooth-window-ms" type="number" min="500" max="50000" step="100" /></label>
+              <label class="checkbox-field"><input id="doubao-enable-custom-vad" type="checkbox" /><span>enable_custom_vad</span></label>
+              <label class="checkbox-field"><input id="doubao-enable-punc" type="checkbox" /><span>enable_punc</span></label>
+              <label class="checkbox-field"><input id="doubao-enable-asr-twopass" type="checkbox" /><span>enable_asr_twopass</span></label>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>音频桥接</legend>
+          <div class="grid-2">
+            <label><span>doubao 输入帧长 ms</span><input id="bridge-doubao-input-frame-ms" type="number" min="20" max="100" step="20" /></label>
+            <label><span>feishu 输出帧长 ms</span><input id="bridge-feishu-output-frame-ms" type="number" min="20" max="100" step="20" /></label>
+            <label><span>playback_prebuffer_ms</span><input id="bridge-playback-prebuffer-ms" type="number" min="0" max="1000" step="5" /></label>
+            <label><span>playback_prebuffer_timeout_ms</span><input id="bridge-playback-prebuffer-timeout-ms" type="number" min="0" max="2000" step="10" /></label>
+          </div>
+        </fieldset>
+
+        <div class="btn-row">
+          <button type="button" id="save-config" class="btn btn-primary">保存参数</button>
+        </div>
+      </div>
+    </aside>
+  </body>
+</html>

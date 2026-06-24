@@ -1,0 +1,7 @@
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+httpx==0.28.1
+websockets==13.1
+protobuf==5.29.2
+python-multipart==0.0.20
+lark-oapi==1.6.8

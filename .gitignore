@@ -1,0 +1,38 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+
+# Logs and runtime data
+logs/*
+data/config.json
+data/sessions/*
+data/arena_meetings/*
+data/cleanup_backups/
+*.db
+*.db-wal
+*.db-shm
+*.pid
+!logs/.gitkeep
+!data/sessions/.gitkeep
+!data/arena_meetings/.gitkeep
+
+# IDE and OS files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Python build
+*.egg-info/
+dist/
+build/
+*.egg
